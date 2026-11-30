@@ -26,6 +26,11 @@ public class GameController {
         return gameLogic.getName();
     }
 
+    public void removePlayer(Player player) {
+        players.remove(player);
+    }
+
+
     public AbstractGameLogic getGameLogic(){
         return gameLogic;
     }
@@ -68,20 +73,37 @@ public class GameController {
 
     //----------------------------------------------------------------------------
 
-    //the same amount goes on every hand (Switch: both hands)
+    //single player shortcut (the GUI uses this): the bet goes to the first player
     public boolean raiseBet(int amount) {
-        if (state != GameState.BETTING) return false;
-        Player p = players.getFirst(); //több játékos esetén nem biztos hogy jó!
+        if (players.isEmpty()) return false;
+        return raiseBet(players.getFirst(), amount);
+    }
+
+    //the same amount goes on every hand (Switch: both hands)
+    public boolean raiseBet(Player p, int amount) {
+        if (state != GameState.BETTING || !players.contains(p)) return false;
         if (!p.getWallet().canAfford(amount * p.getHands().size())) return false;
+        List<Hand> raised = new ArrayList<>();
         for (Hand h : p.getHands()) {
-            if (!gameLogic.raiseBet(p, h, amount)) return false;
+            if (!gameLogic.raiseBet(p, h, amount)) {
+                //all or nothing: the hands raised so far get their bet back
+                for (Hand r : raised) {
+                    gameLogic.decreaseBet(p, r, amount);
+                }
+                return false;
+            }
+            raised.add(h);
         }
         return true;
     }
 
     public boolean decreaseBet(int amount) {
-        if (state != GameState.BETTING) return false;
-        Player p = players.getFirst();
+        if (players.isEmpty()) return false;
+        return decreaseBet(players.getFirst(), amount);
+    }
+
+    public boolean decreaseBet(Player p, int amount) {
+        if (state != GameState.BETTING || !players.contains(p)) return false;
         int lower = Math.min(amount, p.getHands().getFirst().getBet()); //never below 0
         if (lower <= 0) return false;
         for (Hand h : p.getHands()) {
@@ -98,7 +120,7 @@ public class GameController {
             if (p.getHands().getFirst().getBet() <= 0) {
                 return false; 
             }
-        }
+        }   
 
         
         dealer.firstDeal(players);
@@ -112,17 +134,17 @@ public class GameController {
         return true;
     }
 
-    //Switch mode: swap the 2nd cards of the two hands
+    //Switch mode: the current player swaps the 2nd cards of their two hands
     public boolean canSwitch() {
-        return state == GameState.PLAYER_TURN && switchAllowed && gameLogic.canSwitch(players.getFirst());
+        Player p = getCurrentPlayer();
+        return state == GameState.PLAYER_TURN && switchAllowed && p != null && gameLogic.canSwitch(p);
     }
 
     public boolean switchCards() {
         if (!canSwitch()) return false;
-        gameLogic.switchCards(players.getFirst());
+        gameLogic.switchCards(getCurrentPlayer());
         switchAllowed = false;
-        //a hand finished by a dealt 21 can become playable again -> start from the first hand
-        activePlayerIndex = 0;
+        //a hand finished by a dealt 21 can become playable again -> start from the player's first hand
         activeHandIndex = 0;
         advanceTurnIfNeeded();
         return true;
@@ -203,6 +225,7 @@ public class GameController {
             }
             activePlayerIndex++;
             activeHandIndex = 0;
+            switchAllowed = true; //every player may switch once, before their first action
         }
 
         
@@ -220,7 +243,6 @@ public class GameController {
         dealer.resetHand();
         for (Player p : players) {
             if (state == GameState.BETTING) {
-                //bets placed but not played yet (e.g. game mode switch) are refunded
                 for (Hand h : p.getHands()) {
                     try {
                         p.addChips(h.getBet());
@@ -230,8 +252,8 @@ public class GameController {
                 }
             }
             p.resetHands();
-            for (int i = 0; i < gameLogic.handsPerRound(); i++) {
-                p.addHand(new Hand());
+            for (int i = 0; i < gameLogic.handsPerRound(); i++) { //ez ide így kell?
+                p.addHand(new Hand()); 
             }
         }
         activePlayerIndex = 0;

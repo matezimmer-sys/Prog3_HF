@@ -18,7 +18,6 @@ public class Hand {
 
     public void setFromSplit(){ fromSplit = true; }
 
-    //replaces the last card (Switch mode); the hand can become playable again
     public Card swapLastCard(Card c){
         Card old = cards.set(cards.size() - 1, c);
         isFinished = getScore() >= 21;
