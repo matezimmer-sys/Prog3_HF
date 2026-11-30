@@ -37,7 +37,6 @@ public class SwitchGame extends AbstractGameLogic {
 
     @Override
     public void settleHand(Player p, Hand ha, int playerScore, int dealerScore, boolean dealerBJ, boolean dealerBust){
-        //order matters: BUST -> BJ vs BJ -> BJ -> dealer BJ -> dealer 22 -> WIN -> PUSH -> LOSE
         if(playerScore > 21){
             ha.setResult(Result.BUST);
             return;
@@ -51,8 +50,7 @@ public class SwitchGame extends AbstractGameLogic {
                 p.addChips(bet);
                 ha.setResult(Result.PUSH);
             }else if(playerBJ){
-                //pays 1:1 in Switch, beats dealer 22 too
-                p.addChips(bet * 2);
+                p.addChips(bet * 2);//1:1
                 ha.setResult(Result.BLACKJACK);
             }else if(dealerBJ){
                 ha.setResult(Result.LOSE);

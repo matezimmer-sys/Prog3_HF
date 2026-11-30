@@ -71,7 +71,7 @@ public class GameController {
     //the same amount goes on every hand (Switch: both hands)
     public boolean raiseBet(int amount) {
         if (state != GameState.BETTING) return false;
-        Player p = players.getFirst();
+        Player p = players.getFirst(); //több játékos esetén nem biztos hogy jó!
         if (!p.getWallet().canAfford(amount * p.getHands().size())) return false;
         for (Hand h : p.getHands()) {
             if (!gameLogic.raiseBet(p, h, amount)) return false;

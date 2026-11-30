@@ -1,6 +1,7 @@
 {
     "java.project.referencedLibraries": [
         "lib/**/*.jar",
-        "c:\\Users\\Máté\\Downloads\\junit-platform-console-standalone-1.14.5.jar"
+        "c:\\Users\\Máté\\Downloads\\junit-platform-console-standalone-1.14.5.jar",
+        "c:\\Users\\matez\\Downloads\\junit-platform-console-standalone-1.14.5.jar"
     ]
 }
