@@ -37,6 +37,7 @@ public class Deck  {
     }
 
     public Card deal(){
+        if(deck.isEmpty()) resetDeck();
         int index = rand.nextInt(this.deck.size());
         return this.deck.remove(index);
     }

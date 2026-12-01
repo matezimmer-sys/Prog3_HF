@@ -2,7 +2,6 @@ package logic.GameManaging;
 import java.util.ArrayList;
 import java.util.List;
 import logic.PlayerParts.*;
-import logic.GameManaging.*;
 import logic.GameModes.*;
 
 public class GameController {
@@ -252,7 +251,7 @@ public class GameController {
                 }
             }
             p.resetHands();
-            for (int i = 0; i < gameLogic.handsPerRound(); i++) { //ez ide így kell?
+            for (int i = 0; i < gameLogic.handsPerRound(); i++) { //a new round starts with fresh hands (SWITCH: 2)
                 p.addHand(new Hand()); 
             }
         }

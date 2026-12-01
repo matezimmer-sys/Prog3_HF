@@ -6,15 +6,13 @@ import logic.CardParts.Name;
 import logic.GameManaging.GameController;
 import logic.GameManaging.GameState;
 
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.beans.Transient;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 

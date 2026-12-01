@@ -18,8 +18,8 @@ import logic.PlayerParts.*;
 import logic.CardParts.*;
 
 public class BlackJackFrame extends JFrame {
-    private final Font bigFont = new Font("TimesNewRoman", Font.BOLD, 40);
-    private final Font midFont = new Font("TimesNewRoman", Font.BOLD, 20);
+    private final Font bigFont = new Font("Times New Roman", Font.BOLD, 40);
+    private final Font midFont = new Font("Times New Roman", Font.BOLD, 20);
     private final Color gold = new Color(255, 215, 0);
     private final Color green = new Color(53,101,77);
     private final Color errorRed = new Color(255, 110, 110);
@@ -74,7 +74,7 @@ public class BlackJackFrame extends JFrame {
     private String rulesText(String mode){
         switch(mode){
             case "NORMAL":  return "Classic rules · Blackjack pays 3:2 · Double on 2 cards";
-            case "SPANISH": return "No 10s in deck · Double on any cards · Your 21 always wins · 5/6/7-card 21 pays 3:2 / 2:1 / 3:1";
+            case "SPANISH": return "No 10s in deck · Double on any cards · Your 21 beats the dealer's 21 (not a blackjack) · 5/6/7-card 21 pays 3:2 / 2:1 / 3:1";
             case "SWITCH":  return "Two hands, equal bets · Swap the 2nd cards once · Blackjack pays 1:1 · Dealer 22 pushes";
             case "ENDLESS": return "Win streaks raise your payout · Every 5th win grows the multiplier · A loss resets the streak";
             default:        return "Coming soon";
@@ -90,7 +90,7 @@ public class BlackJackFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
-        //listeners run before EXIT_ON_CLOSE exits -> progress is saved on close
+        
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -99,7 +99,7 @@ public class BlackJackFrame extends JFrame {
         });
         
         //background image
-        ImageIcon ii = new ImageIcon("src/pictures/table.jpg");
+        ImageIcon ii = icon("pictures/table.jpg");
         JLabel bg = new JLabel(ii);
         bg.setLayout(new BorderLayout(10,10));
         setContentPane(bg);
@@ -148,14 +148,14 @@ public class BlackJackFrame extends JFrame {
         modeList.setForeground(gold);
         modeList.setBackground(green);
         modeList.setPreferredSize(new Dimension(300,100));
-        modeList.setFont(new Font("TimesNewRoman", Font.BOLD, 25));
+        modeList.setFont(new Font("Times New Roman", Font.BOLD, 25));
 
 
         comboRow.add(modeList);
 
         //rules of the selected mode
         JLabel rules = new JLabel(rulesText((String) modeList.getSelectedItem()), SwingConstants.CENTER);
-        rules.setFont(new Font("TimesNewRoman", Font.BOLD, 18));
+        rules.setFont(new Font("Times New Roman", Font.BOLD, 18));
         rules.setForeground(gold);
         rules.setAlignmentX(Component.CENTER_ALIGNMENT);
         modeList.addActionListener(e -> rules.setText(rulesText((String) modeList.getSelectedItem())));
@@ -263,7 +263,9 @@ public class BlackJackFrame extends JFrame {
             return;
         }
 
-        JList<PlayerData> savedPlayers = new JList<>(saved.toArray(new PlayerData[0]));
+        DefaultListModel<PlayerData> model = new DefaultListModel<>();
+        model.addAll(saved);
+        JList<PlayerData> savedPlayers = new JList<>(model);
         savedPlayers.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         savedPlayers.setSelectedIndex(0);
         savedPlayers.setFont(midFont);
@@ -281,6 +283,33 @@ public class BlackJackFrame extends JFrame {
         JPanel content = new JPanel(new BorderLayout(0, 5));
         content.add(new JLabel("Choose a player, then press OK:"), BorderLayout.NORTH);
         content.add(scroll, BorderLayout.CENTER);
+
+        //delete: removes the selected player from the file (and drops the game if it was theirs)
+        JButton deleteButton = new JButton("delete");
+        deleteButton.addActionListener(e -> {
+            PlayerData chosen = savedPlayers.getSelectedValue();
+            if(chosen == null) return;
+            int sure = JOptionPane.showConfirmDialog(content, "Delete " + chosen.getName() + "? This cannot be undone.",
+                    "Delete player", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if(sure != JOptionPane.YES_OPTION) return;
+
+            //the last played game still points to this record -> drop it, so saveProgress() won't use it
+            if(chosen == current){
+                gc = null;
+                current = null;
+                lastBet = 0;
+            }
+            if(nameField.getText().trim().equalsIgnoreCase(chosen.getName())) nameField.setText("");
+            db.remove(chosen.getName());
+            model.removeElement(chosen);
+
+            if(model.isEmpty()){
+                SwingUtilities.getWindowAncestor(content).dispose(); //nothing left to load -> close the dialog
+            }else{
+                savedPlayers.setSelectedIndex(0);
+            }
+        });
+        content.add(deleteButton, BorderLayout.SOUTH);
 
         int answer = JOptionPane.showConfirmDialog(this, content, "Load a game",JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         PlayerData chosen = savedPlayers.getSelectedValue();
@@ -328,7 +357,7 @@ public class BlackJackFrame extends JFrame {
         deckJPanel.setOpaque(false);
 
         messageLabel = new JLabel("", SwingConstants.CENTER);
-        messageLabel.setFont(new Font("TimesNewRoman", Font.BOLD, 18));
+        messageLabel.setFont(new Font("Times New Roman", Font.BOLD, 18));
         messageLabel.setForeground(gold);
         messageLabel.setPreferredSize(new Dimension(250, 0));
 
@@ -345,13 +374,13 @@ public class BlackJackFrame extends JFrame {
     private JLabel showCard(Card c, int width, int height){
         String file;
         if(c == null){
-            file = "src/pictures/cards/card_back.png";
+            file = "pictures/cards/card_back.png";
         }else{
             String colour = c.getCardColour().toString().toLowerCase();
             String name = c.getCardName().toLowerCase();
-            file = "src/pictures/cards/card_" + colour+"_" + name +".png";
+            file = "pictures/cards/card_" + colour+"_" + name +".png";
         }
-        ImageIcon i = new ImageIcon(file);
+        ImageIcon i = icon(file);
         ImageIcon ii = new ImageIcon(i.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
         JLabel product = new JLabel(ii);
         product.setSize(100,160);
@@ -369,14 +398,14 @@ public class BlackJackFrame extends JFrame {
             betLabel = bet;
             bet.setPreferredSize(new Dimension(250, 25));
             bet.setMaximumSize(new Dimension(250, 25));
-            bet.setFont(new Font("TimesNewRoman", Font.BOLD, 20));
+            bet.setFont(new Font("Times New Roman", Font.BOLD, 20));
             bet.setForeground(gold);
             bet.setBackground(green);
             bet.setHorizontalAlignment(SwingConstants.CENTER);
             bet.setAlignmentX(Component.CENTER_ALIGNMENT);
 
             //betting buttons...
-            ImageIcon bet5i = new ImageIcon("src/pictures/chips/Chip2.png");
+            ImageIcon bet5i = icon("pictures/chips/Chip2.png");
             Image bet5im = bet5i.getImage().getScaledInstance(70, 70, Image.SCALE_DEFAULT);
             JButton bet5 = new JButton(new ImageIcon(bet5im));
             
@@ -388,7 +417,7 @@ public class BlackJackFrame extends JFrame {
 
             
 
-            ImageIcon bet25i = new ImageIcon("src/pictures/chips/Chip3.png");
+            ImageIcon bet25i = icon("pictures/chips/Chip3.png");
             Image bet25im = bet25i.getImage().getScaledInstance(70, 70, Image.SCALE_DEFAULT);
             JButton bet25 = new JButton(new ImageIcon(bet25im));
 
@@ -400,7 +429,7 @@ public class BlackJackFrame extends JFrame {
 
             
 
-            ImageIcon bet50i = new ImageIcon("src/pictures/chips/Chip4.png");
+            ImageIcon bet50i = icon("pictures/chips/Chip4.png");
             Image bet50im = bet50i.getImage().getScaledInstance(70, 70, Image.SCALE_DEFAULT);
             JButton bet50 = new JButton(new ImageIcon(bet50im));
             
@@ -412,7 +441,7 @@ public class BlackJackFrame extends JFrame {
             
             
 
-            ImageIcon bet100i = new ImageIcon("src/pictures/chips/Chip5.png");
+            ImageIcon bet100i = icon("pictures/chips/Chip5.png");
             Image bet100im = bet100i.getImage().getScaledInstance(70, 70, Image.SCALE_DEFAULT);
             JButton bet100 = new JButton(new ImageIcon(bet100im));
             
@@ -430,7 +459,7 @@ public class BlackJackFrame extends JFrame {
 
 
             //custom bet button
-            ImageIcon cbeti = new ImageIcon("src/pictures/chips/emptychip.png");
+            ImageIcon cbeti = icon("pictures/chips/emptychip.png");
             Image cbetim = cbeti.getImage().getScaledInstance(64, 64, Image.SCALE_DEFAULT);
             JButton customBet = new JButton(new ImageIcon(cbetim));
             customBet.setPreferredSize(new Dimension(64, 64));
@@ -443,7 +472,7 @@ public class BlackJackFrame extends JFrame {
 
             JTextField betnum = new JTextField("Bet here!");
             betnum.setOpaque(false);
-            betnum.setFont(new Font("TimesNewRoman", Font.BOLD, 16));
+            betnum.setFont(new Font("Times New Roman", Font.BOLD, 16));
             betnum.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, gold));
             betnum.setHorizontalAlignment(SwingConstants.CENTER);
             betnum.setPreferredSize(new Dimension(100, 28));
@@ -500,13 +529,21 @@ public class BlackJackFrame extends JFrame {
         return b;
     }
 
-    //image button from src/pictures/buttons/<name>.png
+    //loads an image from the classpath (works from a jar too),
+    //falls back to the src folder when the pictures were not copied next to the classes
+    private ImageIcon icon(String path){
+        java.net.URL url = getClass().getResource("/" + path);
+        if(url != null) return new ImageIcon(url);
+        return new ImageIcon("src/" + path);
+    }
+
+    //image button from pictures/buttons/<name>.png
     private JButton initImageButton(String name){
         return initImageButton(name, 116, 58);
     }
 
     private JButton initImageButton(String name, int width, int height){
-        ImageIcon raw = new ImageIcon("src/pictures/buttons/" + name + ".png");
+        ImageIcon raw = icon("pictures/buttons/" + name + ".png");
         BufferedImage base = toBuffered(raw.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
 
         JButton b = new JButton(new ImageIcon(base));
@@ -574,8 +611,9 @@ public class BlackJackFrame extends JFrame {
     private void saveProgress(){
         if(gc == null || current == null) return;
         int balance = player().getWallet().getBalance();
-        //bets are taken from the wallet when placed: not settled yet -> they still belong to the player
-        if(gc.getState() != GameState.ROUND_OVER) balance += currentBet();
+        //bets are taken from the wallet when placed: before DEAL they still belong to the player,
+        //after DEAL they are at stake -> leaving mid-round loses them
+        if(gc.getState() == GameState.BETTING) balance += currentBet();
         current.setBalance(balance);
         if(gc.getGameLogic() instanceof EndlessMode endless){
             current.setEndlessWins(endless.gamesWon());
@@ -589,10 +627,10 @@ public class BlackJackFrame extends JFrame {
         int balance = player().getWallet().getBalance();
         if(balance <= 0){
             JOptionPane.showMessageDialog(this, "You ran out of chips.", "GAME OVER", JOptionPane.INFORMATION_MESSAGE);
-            saveProgress(); //Endless stats are kept
-            current.setBalance(START_CHIPS); //next PLAY with this name starts again with START_CHIPS
-            db.save();
+            //remove player from the database
+            db.remove(current.getName());
             gc = null;
+            current = null;
             lastBet = 0;
             screens.show(root, "MENU");
             return;
@@ -804,7 +842,7 @@ public class BlackJackFrame extends JFrame {
 
         //active hand: arrow + white text, the others stay gold
         JLabel label = new JLabel(active ? "► " + text + " ◄" : text, SwingConstants.CENTER);
-        label.setFont(new Font("TimesNewRoman", Font.BOLD, 16));
+        label.setFont(new Font("Times New Roman", Font.BOLD, 16));
         label.setForeground(active ? Color.WHITE : gold);
         view.add(label, BorderLayout.NORTH);
 
